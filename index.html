@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Juego del Robo — Modo Móvil</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#121a2b; --muted:#a9b7d6; --text:#eef3ff;
+      --accent:#4F81BD; --good:#2ecc71; --bad:#ff5c5c; --line:#243253;
+      --shadow: 0 14px 34px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(900px 600px at 30% -10%, #17305c 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    .wrap{max-width:520px; margin:0 auto; padding:14px 14px 24px;}
+    header{margin-bottom:12px;}
+    h1{margin:0; font-size:18px; letter-spacing:.2px;}
+    .sub{margin-top:6px; font-size:13px; color:var(--muted); line-height:1.25}
+    .topbar{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+      margin-top:12px;
+    }
+    .pill{
+      padding:8px 10px; border-radius:999px; border:1px solid var(--line);
+      background: rgba(255,255,255,0.04); color:var(--muted); font-size:12px;
+    }
+    .pill strong{color:var(--text)}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border:1px solid var(--line); border-radius:18px; padding:14px;
+      box-shadow: var(--shadow);
+    }
+    .label{font-size:12px; color:var(--muted); margin-bottom:6px}
+    .big{
+      font-size:18px; line-height:1.2; margin:0 0 10px;
+      font-weight:800;
+    }
+    .mid{
+      font-size:15px; line-height:1.25; margin:0 0 12px;
+      color:var(--text);
+    }
+    .opts{display:grid; gap:10px; margin-top:10px}
+    .opt{
+      display:flex; align-items:center; gap:12px;
+      padding:14px 14px; border-radius:16px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,0.18);
+      cursor:pointer;
+      transition:.12s transform ease, .12s background ease, .12s border ease;
+    }
+    .opt:active{transform:scale(.985)}
+    .key{
+      width:44px; height:44px; border-radius:14px;
+      display:grid; place-items:center;
+      font-weight:900; font-size:18px;
+      background: rgba(79,129,189,.22);
+      border:1px solid rgba(79,129,189,.6);
+      flex:0 0 auto;
+    }
+    .opt .txt{
+      font-size:16px; line-height:1.2;
+    }
+    .feedback{
+      margin-top:12px; padding:12px; border-radius:16px;
+      border:1px solid var(--line); background: rgba(0,0,0,0.2);
+    }
+    .feedback.good{border-color: rgba(46,204,113,.55); background: rgba(46,204,113,.12)}
+    .feedback.bad{border-color: rgba(255,92,92,.65); background: rgba(255,92,92,.12)}
+    .kicker{font-weight:900; margin-bottom:6px}
+    .small{font-size:13px; color:var(--muted); line-height:1.25}
+    .btnrow{display:flex; gap:10px; margin-top:12px}
+    .btn{
+      flex:1;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      padding:12px 12px;
+      border-radius:16px;
+      font-weight:900;
+      cursor:pointer;
+      transition:.12s transform ease, .12s background ease;
+    }
+    .btn:active{transform:scale(.99)}
+    .btn.primary{border-color: rgba(79,129,189,.7); background: rgba(79,129,189,.20)}
+    .btn:disabled{opacity:.45; cursor:not-allowed}
+    .rule{
+      margin-top:12px;
+      padding:10px 12px;
+      border-radius:16px;
+      border:1px solid rgba(79,129,189,.35);
+      background: rgba(79,129,189,.10);
+      font-size:13px; line-height:1.25;
+    }
+    .prog{
+      height:10px; border-radius:999px; background:rgba(255,255,255,.10);
+      border:1px solid var(--line); overflow:hidden; margin-top:12px;
+    }
+    .prog > div{height:100%; width:0%; background: linear-gradient(90deg, rgba(79,129,189,.95), rgba(46,204,113,.95));}
+    .toggleRow{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px; margin-top:10px;
+      padding:10px 12px; border-radius:16px;
+      border:1px solid var(--line); background: rgba(255,255,255,0.03);
+    }
+    .switch{
+      width:50px; height:30px; border-radius:999px;
+      border:1px solid var(--line); background: rgba(255,255,255,.10);
+      position:relative; cursor:pointer; flex:0 0 auto;
+    }
+    .knob{
+      width:24px; height:24px; border-radius:999px;
+      position:absolute; top:2px; left:2px;
+      background: rgba(255,255,255,.9);
+      transition:left .12s ease;
+    }
+    .switch.on{border-color: rgba(79,129,189,.7); background: rgba(79,129,189,.22)}
+    .switch.on .knob{left:24px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🎮 Juego del Robo — Modo móvil</h1>
+      <div class="sub">6:0 con <b>central defensivo</b> que <b>SALE a robar</b>. Elige dónde está la ventaja.</div>
+
+      <div class="topbar">
+        <div class="pill">Ronda <strong id="round">1</strong>/<span id="total">9</span></div>
+        <div class="pill">Puntos <strong id="score">0</strong></div>
+        <div class="pill">Aciertos <strong id="hits">0</strong></div>
+      </div>
+
+      <div class="toggleRow">
+        <div class="small"><b>Modo aleatorio</b> (mezcla al reiniciar)</div>
+        <div class="switch" id="shuffleSwitch" role="switch" aria-checked="false">
+          <div class="knob"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="label">👀 QUÉ VEO</div>
+      <div class="big" id="qVeo">—</div>
+
+      <div class="label">🛡️ QUÉ HACE LA DEFENSA</div>
+      <div class="mid" id="qDef">—</div>
+
+      <div class="label">❓ ¿DÓNDE ESTÁ LA VENTAJA?</div>
+      <div class="opts" id="options"></div>
+
+      <div id="feedback" class="feedback" style="display:none;"></div>
+
+      <div class="btnrow">
+        <button class="btn primary" id="btnNext" disabled>Siguiente</button>
+        <button class="btn" id="btnRestart">Reiniciar</button>
+      </div>
+
+      <div class="prog"><div id="bar"></div></div>
+
+      <div class="rule">
+        <b>Regla clave:</b> no atacas la salida del central defensivo; atacas <b>la corrección</b> de la defensa.
+      </div>
+    </div>
+  </div>
+
+<script>
+  const baseQuestions = [
+    {
+      veo: "Central defensivo SALE a robar",
+      def: "Sale a la línea de pase",
+      opts: [
+        {key:"A", text:"Extremo contrario"},
+        {key:"B", text:"Espacio a su espalda", correct:true, why:"Al salir hacia delante, deja libre su zona."},
+        {key:"C", text:"No hay ventaja clara"}
+      ],
+      use:"➡️ Ataca ese espacio (decisión en 1–2 s)."
+    },
+    {
+      veo: "Central defensivo SALE + ayuda lateral",
+      def: "El lateral salta a corregir",
+      opts: [
+        {key:"A", text:"Pase interior"},
+        {key:"B", text:"1x1 para el lateral", correct:true, why:"El lateral llega desajustado."},
+        {key:"C", text:"Extremo del lado contrario"}
+      ],
+      use:"➡️ Deja el 1x1 al lateral (pase rápido)."
+    },
+    {
+      veo: "Central defensivo SALE + basculan",
+      def: "Toda la defensa corrige",
+      opts: [
+        {key:"A", text:"Lateral contrario"},
+        {key:"B", text:"No hay ventaja"},
+        {key:"C", text:"Extremo del mismo lado", correct:true, why:"Es la última en llegar."}
+      ],
+      use:"➡️ Pase rápido a ese extremo antes de que cierre."
+    },
+    {
+      veo: "Central defensivo SALE + extremo baja",
+      def: "El extremo ayuda por dentro",
+      opts: [
+        {key:"A", text:"Ataque por el centro"},
+        {key:"B", text:"1x1 del lateral"},
+        {key:"C", text:"Pase central–extremo", correct:true, why:"Deja libre su zona natural."}
+      ],
+      use:"➡️ Pase directo al extremo (sin bote)."
+    },
+    {
+      veo: "Central defensivo SALE sin ayudas",
+      def: "Nadie corrige su salida",
+      opts: [
+        {key:"A", text:"Pase al extremo"},
+        {key:"B", text:"Ataque directo", correct:true, why:"No hay cobertura interior."},
+        {key:"C", text:"Reiniciar jugada"}
+      ],
+      use:"➡️ Penetra sin frenar; si te cierran tarde, suelta."
+    },
+    {
+      veo: "Central defensivo SALE antes de tiempo",
+      def: "Rompe el timing defensivo",
+      opts: [
+        {key:"A", text:"No hacer nada"},
+        {key:"B", text:"Pase interior"},
+        {key:"C", text:"Defensa descolocada", correct:true, why:"Pierden coordinación."}
+      ],
+      use:"➡️ Cambia ritmo y ataca donde llegan tarde."
+    },
+    {
+      veo: "Central defensivo SALE con duda",
+      def: "No decide si salir o replegar",
+      opts: [
+        {key:"A", text:"Pasar atrás"},
+        {key:"B", text:"Esperar"},
+        {key:"C", text:"Atacar a la más lenta", correct:true, why:"Quedan mal colocadas."}
+      ],
+      use:"➡️ Ataca a la que llega tarde / peor perfilada."
+    },
+    {
+      veo: "Central defensivo NO SALE",
+      def: "Se queda hundida",
+      opts: [
+        {key:"A", text:"Circular sin atacar"},
+        {key:"B", text:"La jugada sigue válida", correct:true, why:"No ha roto la jugada."},
+        {key:"C", text:"Cambiar de jugada"}
+      ],
+      use:"➡️ Ejecuta normal, sin inventar."
+    },
+    {
+      veo: "Central defensivo SALE y vuelve tarde",
+      def: "Repliegue tardío",
+      opts: [
+        {key:"A", text:"Parar el ataque"},
+        {key:"B", text:"Ataque por el otro lado"},
+        {key:"C", text:"Superioridad momentánea", correct:true, why:"Vuelve fuera de tiempo."}
+      ],
+      use:"➡️ Acelera y ataca antes de que cierre."
+    },
+  ];
+
+  let questions = [];
+  let idx = 0, score = 0, hits = 0;
+  let answered = false;
+  let shuffleMode = false;
+
+  const elRound = document.getElementById("round");
+  const elTotal = document.getElementById("total");
+  const elScore = document.getElementById("score");
+  const elHits = document.getElementById("hits");
+  const elVeo = document.getElementById("qVeo");
+  const elDef = document.getElementById("qDef");
+  const elOpts = document.getElementById("options");
+  const elFb = document.getElementById("feedback");
+  const btnNext = document.getElementById("btnNext");
+  const btnRestart = document.getElementById("btnRestart");
+  const elBar = document.getElementById("bar");
+  const shuffleSwitch = document.getElementById("shuffleSwitch");
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+
+  function reset(){
+    idx = 0; score = 0; hits = 0; answered = false;
+    questions = shuffleMode ? shuffle(baseQuestions) : baseQuestions.slice();
+    elTotal.textContent = questions.length;
+    render();
+  }
+
+  function render(){
+    const q = questions[idx];
+    elRound.textContent = (idx+1);
+    elScore.textContent = score;
+    elHits.textContent = hits;
+    elVeo.textContent = q.veo;
+    elDef.textContent = q.def;
+
+    elOpts.innerHTML = "";
+    elFb.style.display = "none";
+    elFb.className = "feedback";
+    btnNext.disabled = true;
+    answered = false;
+
+    elBar.style.width = `${(idx/questions.length)*100}%`;
+
+    // Show options in random order (but keys remain A/B/C for voice/banquillo)
+    const display = shuffle(q.opts);
+    display.forEach(o=>{
+      const div = document.createElement("div");
+      div.className = "opt";
+      div.onclick = ()=> choose(o.key);
+      div.innerHTML = `<div class="key">${o.key}</div><div class="txt">${o.text}</div>`;
+      elOpts.appendChild(div);
+    });
+  }
+
+  function choose(key){
+    if(answered) return;
+    const q = questions[idx];
+    const picked = q.opts.find(o=>o.key===key);
+    const correct = q.opts.find(o=>o.correct);
+    answered = true;
+
+    const ok = !!picked?.correct;
+    if(ok){ score += 1; hits += 1; }
+
+    elScore.textContent = score;
+    elHits.textContent = hits;
+
+    elFb.style.display = "block";
+    elFb.classList.add(ok ? "good" : "bad");
+    elFb.innerHTML = `
+      <div class="kicker">${ok ? "✅ Correcto" : "❌ No"}</div>
+      <div><b>${correct.key}) ${correct.text}</b></div>
+      <div class="small" style="margin-top:6px">Por qué: ${correct.why}</div>
+      <div class="small" style="margin-top:6px">${q.use}</div>
+    `;
+    btnNext.disabled = false;
+    elBar.style.width = `${((idx+1)/questions.length)*100}%`;
+  }
+
+  btnNext.addEventListener("click", ()=>{
+    if(idx < questions.length - 1){
+      idx += 1;
+      render();
+    } else {
+      const total = questions.length;
+      const pct = Math.round((score/total)*100);
+      elVeo.textContent = "✅ Fin";
+      elDef.textContent = `Puntuación: ${score}/${total} (${pct}%)`;
+      elOpts.innerHTML = "";
+      elFb.style.display = "block";
+      elFb.className = "feedback " + (score >= 7 ? "good" : "bad");
+      elFb.innerHTML = `
+        <div class="kicker">${score >= 7 ? "Nivel partido 🔥" : "Repite mañana 👟"}</div>
+        <div class="small" style="margin-top:6px">
+          ${score >= 7 ? "Ya lees la corrección defensiva con rapidez." : "Haz 2 rondas cortas para ganar velocidad."}
+        </div>
+      `;
+      btnNext.disabled = true;
+      elBar.style.width = "100%";
+    }
+  });
+
+  btnRestart.addEventListener("click", reset);
+
+  function toggleShuffle(){
+    shuffleMode = !shuffleMode;
+    shuffleSwitch.classList.toggle("on", shuffleMode);
+    shuffleSwitch.setAttribute("aria-checked", String(shuffleMode));
+  }
+  shuffleSwitch.addEventListener("click", toggleShuffle);
+
+  reset();
+</script>
+</body>
+</html>
